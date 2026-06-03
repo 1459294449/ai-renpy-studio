@@ -1,0 +1,1 @@
+import{a as e}from"./index-Bh6bgCcK.js";const s={generateScript:t=>e.post(`/projects/${t}/generate-script`),exportZip:t=>e.post(`/projects/${t}/export`,{},{responseType:"blob"})},o={triggerBuild:t=>e.post(`/projects/${t}/web-build`),getBuildStatus:t=>e.get(`/projects/${t}/web-build/status`)};export{s as e,o as w};
