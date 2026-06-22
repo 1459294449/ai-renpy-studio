@@ -16,7 +16,7 @@ An AI-powered visual novel creation platform built with Vue 3 and Spring Boot. C
 **Backend:**
 - Spring Boot 4
 - Spring Data JPA
-- H2 Database
+- MySQL 8.0
 - JWT Authentication
 
 **Frontend:**
@@ -32,6 +32,7 @@ An AI-powered visual novel creation platform built with Vue 3 and Spring Boot. C
 - Java 11+
 - Node.js 16+
 - Maven 3.6+
+- MySQL 8.0 (Docker recommended)
 
 ### Installation
 
@@ -39,17 +40,31 @@ An AI-powered visual novel creation platform built with Vue 3 and Spring Boot. C
 ```bash
 git clone https://github.com/1459294449/ai-renpy-studio.git
 cd ai-renpy-studio
-npm install
 ```
 
-2. Start the backend (port 8081)
+2. Start MySQL and import the demo data
+```bash
+# Start a MySQL 8.0 container (creates database + user)
+docker run -d --name ai-renpy-mysql -p 3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=root \
+  -e MYSQL_DATABASE=ai_renpy_studio \
+  -e MYSQL_USER=renpy -e MYSQL_PASSWORD=renpy123 \
+  mysql:8.0
+
+# Import the seed data (demo projects, characters, assets, etc.)
+docker exec -i ai-renpy-mysql mysql -urenpy -prenpy123 ai_renpy_studio < db/seed.sql
+```
+The demo asset files (sprites, backgrounds, music, voices) are already included under `data/uploads/`, and the seed data references them.
+
+3. Start the backend (port 8081)
 ```bash
 .\mvnw.cmd spring-boot:run
 ```
 
-3. Start the frontend development server (port 5173)
+4. Start the frontend development server (port 5173)
 ```bash
 cd frontend
+npm install
 npm run dev
 ```
 
