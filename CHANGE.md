@@ -1,5 +1,51 @@
 # 关键修改记录
 
+## 2026-06-05
+
+### 今日已修改
+
+- 新增全局 JWT 认证过滤器 `JwtAuthFilter`，统一拦截 `/api/**` 请求，除登录、注册等白名单接口外，其余接口必须携带有效 `Authorization: Bearer <token>`。
+- 新增 `FilterConfig` 注册认证过滤器，避免认证逻辑继续分散在各个 Controller 中手动解析 token。
+- 认证通过后，过滤器会把 `userId` 和 `role` 写入 `HttpServletRequest` attribute，Controller 通过 `request.getAttribute("userId")` 和 `request.getAttribute("role")` 获取当前用户信息。
+- 在 `ProjectService` 和 `ProjectServiceImpl` 中新增 `findByIdForUser(Long id, Long userId, String role)`，统一处理项目所有权校验：管理员 `ADMIN` 可访问所有项目，普通用户只能访问 `ownerId` 等于自己的项目。
+- 修改 `ProjectController`，项目详情、更新、删除、导出等接口均改为先校验当前用户是否有权访问该项目，修复原先部分接口未鉴权或未做项目归属校验的问题。
+- 修改 `NodeController`，节点列表、详情、创建、更新、删除、AI 续写占位接口、语音生成接口均加入项目归属校验，避免用户通过节点 ID 操作他人项目内容。
+- 修改 `ChoiceController`，选项列表、创建、更新、删除加入项目归属校验。
+- 修复 `ChoiceController` 的 update bug：`PUT /choices/{id}` 不再调用 `choiceService.create(...)`，改为调用明确的 `choiceService.update(...)`。
+- 在 `ChoiceService` 和 `ChoiceServiceImpl` 中新增 `findById` 和 `update` 方法。`update` 会先查询已有选项，再按非空字段合并更新，避免 JPA `save()` 直接 upsert 导致漏传字段被覆盖为 `null`。
+- 修改 `GuiConfigController`，GUI 配置查询、保存、更新、重置均加入项目归属校验。
+- 修改 `StoryBibleController`，故事设定相关接口加入项目归属校验。
+- 修改 `WebBuildController`，Web 构建状态查询和启动构建接口加入项目归属校验，避免用户构建或查看他人项目。
+- 修改 `AiAssistantController`，基于项目的 AI 脚本生成和图片生成接口加入项目归属校验。
+- 修改 `AssetController`，项目资源列表接口加入项目归属校验。
+- 修改 `CharacterController`，角色列表、创建、更新、删除接口加入项目归属校验。
+- 新增 `AsyncConfig`，启用 Spring `@EnableAsync`，并定义 `buildExecutor` 线程池，配置核心线程数、最大线程数、队列容量和线程名前缀。
+- 修改 `RenpyWebBuildServiceImpl`，将原先直接 `new Thread(...)` 启动构建任务的方式改为 `@Async("buildExecutor")`，由 Spring 托管线程池执行异步构建。
+- 为异步构建任务增加日志记录，构建异常会写入日志并更新构建状态为 `FAILED`，提升排错能力。
+- 执行后端编译验证：在 PowerShell 中临时切换到 JDK 26 后运行 `.\mvnw.cmd clean compile -q`，后端编译通过。当前命令行默认 Java 仍可能是旧版本，若直接编译失败，需要先正确设置 `JAVA_HOME` 和 `Path`。
+- 新增并持续扩展 `knowledge.md`，补充认证与项目归属、裸线程改线程池、Choice update bug、Docker MySQL 迁移、Hibernate、Docker Compose 一键部署等知识说明。
+
+### 后续待修改 / 优化
+
+- 需要进一步统一所有子资源的权限校验方式。当前多个 Controller 中重复写了 `checkProjectOwnership`，后续可抽取为 `ProjectAccessService` 或自定义注解/拦截器，减少重复代码。
+- `ChoiceController` 的 `getChoicesByNode(sourceNodeId)` 当前只根据节点 ID 查询选项，尚未反查节点所属项目并做项目归属校验，后续应通过 `NodeService.findById(sourceNodeId)` 获取 `projectId` 后再校验。
+- `StoryBibleController` 的更新和删除接口目前仍依赖请求体或直接删除，后续应在 Service 层增加 `findById`，通过已有记录的 `projectId` 做校验，而不是信任前端传入的 `projectId`。
+- `AssetController` 和 `CharacterController` 仍有大量 AI 生成、文件下载、图片处理接口未逐一精细校验权限，后续应逐个梳理所有带 `projectId`、`assetId`、`characterId` 的接口，确保无法越权访问。
+- 当前项目仍未接入 Spring Security，`JwtAuthFilter` 是轻量级自定义实现。后续如果项目继续扩展，建议逐步迁移到 Spring Security + SecurityContext + 方法级权限控制。
+- 当前用户密码仍为明文比对，后续必须引入 BCrypt 等密码哈希方案，注册时加密存储，登录时使用 `passwordEncoder.matches(...)` 校验。
+- `JwtUtil` 中 JWT 密钥仍硬编码在代码中，后续应改为从环境变量或配置文件读取，例如 `JWT_SECRET`，并避免提交真实密钥。
+- CORS 当前仍允许所有来源，生产环境应限制为可信前端域名，避免任意站点跨域调用接口。
+- 异步构建状态目前仍存储在内存 `ConcurrentHashMap` 中，应用重启后状态会丢失。后续可新增 `build_task` 表，将构建状态、错误信息、预览地址持久化到数据库。
+- 当前异步构建通过同类内部方法调用 `doBuildAsync(...)`，`@Async` 在 Spring AOP 下可能存在自调用不生效的风险。后续更稳妥的做法是拆出独立的 `RenpyBuildTaskService`，由 `RenpyWebBuildServiceImpl` 注入并调用其 `@Async` 方法。
+- 需要正式接入 Docker MySQL：新增 MySQL Connector 依赖，修改 `application.yaml` 或新增 `application-mysql.yaml`，并提供 Docker 启动命令或 `docker-compose.yml`。
+- 需要制定 H2 到 MySQL 的数据迁移方案：可选择 H2 `SCRIPT TO` 导出后清洗 SQL，也可编写一次性迁移脚本，或在数据量较小时手动重建基础数据。
+- 建议新增 `docker-compose.yml`，统一编排前端、后端、MySQL，并为 MySQL 数据和上传文件配置 Docker Volume，方便整体迁移和部署。
+- 建议补充后端 `Dockerfile` 和前端 `Dockerfile`，实现完整容器化构建。
+- 项目列表、节点列表、资源列表、角色列表、故事设定列表等接口仍缺少分页。后续应使用 Spring Data JPA 的 `Pageable` 和 `Page<T>`，并在前端配合分页组件。
+- `ProjectEditorView.vue`、`CharacterController`、`AssetController` 等文件仍然过大，职责较多。后续应按 Controller / Service / AI Client / File Storage / Image Processing / Vue 子组件逐步拆分。
+- `AiAssistantServiceImpl` 中部分 AI 能力仍为占位实现，后续应明确哪些接口是真实外部服务调用，哪些仍是示例返回，避免文档或 UI 误导用户。
+- 建议为认证、权限校验、Choice 更新、项目隔离、构建状态等关键逻辑补充单元测试和集成测试。
+
 ## 2026-06-01
 
 - 按当前代码实现校准系统需求文档，明确文档以代码为 ground truth，修正功能描述中写过头或未实现的内容。
@@ -22,21 +68,3 @@
 - AI 生成背景图接口会把生成图片下载到 `/uploads/generated/images/{projectId}` 并保存为项目背景资源，避免只保存临时 URL。
 - 项目列表卡片会优先展示项目封面，并提供“封面”入口跳转到 GUI 设置。
 - 修复深色页面中 Element Plus 输入框、数字步进器、下拉框的低对比问题，避免白色控件里白色文字不可见。
-
-## 2026-06-01 项目命名与构建环境知识点
-
-- 项目名称不是单一概念，而是分布在多个层级：文件夹名决定本地路径和 GitHub 仓库名，Maven 的 `artifactId` 决定构建产物名，IDEA 模块名决定 IDE 中的显示和运行配置，Java 包名决定源码的命名空间。它们可以不同，但长期维护时最好语义一致，避免出现 `ai-renpy-studio [class10]` 这种新旧名称混杂的状态。
-- GitHub 仓库名适合使用短小、英文、小写、连字符分隔的形式，例如 `ai-renpy-studio`。这类命名比中文长目录或 `class10` 更适合 URL、命令行、依赖坐标、文档引用和开源展示。
-- Maven 是 Java 项目的构建和依赖管理工具，负责读取 `pom.xml`，下载依赖，执行编译、测试、打包等生命周期任务。本项目编译时显示 `cn.edu.cuc:ai-renpy-studio`，说明 Maven 坐标已经从旧的 `class10` 方向调整为新的项目语义。
-- `groupId`、`artifactId`、`version` 共同构成 Maven 坐标。`groupId` 通常表示组织或域名反写，`artifactId` 表示具体项目或模块，`version` 表示版本。把 `artifactId` 从 `class10` 改为 `ai-renpy-studio` 很重要，因为它会影响构建产物、IDEA Maven 导入结果和项目对外识别。
-- Maven Wrapper 是项目自带的 Maven 启动器，Windows 下是 `mvnw.cmd`。当系统没有安装全局 Maven 或 `mvn` 不在 PATH 中时，仍然可以使用 `.\mvnw.cmd clean compile` 编译项目。团队项目推荐保留 Wrapper，因为它能降低本地环境差异带来的问题。
-- `mvn` 和 `mvnw.cmd` 的区别在于来源不同：`mvn` 使用系统全局安装的 Maven，`mvnw.cmd` 使用项目自带的 Wrapper 引导 Maven。当前机器上 `mvn` 不可用，但 `.\mvnw.cmd clean compile` 可用，因此本项目应优先使用 Wrapper 命令。
-- JDK 是 Java 编译和运行环境。项目的 `pom.xml` 使用 Maven Enforcer 要求 JDK 17 或更高版本，这是为了保证 Spring Boot、编译参数和依赖生态在正确的 Java 版本上运行。命令行原先指向 JDK 8，所以 Maven 在正式编译前就中止，这是构建保护机制，不是代码错误。
-- `JAVA_HOME` 指向默认 JDK 安装目录，`Path` 决定命令行输入 `java` 时优先找到哪个 `java.exe`。即使电脑安装了多个 JDK，只要 `Path` 里 JDK 8 排在前面，`java -version` 仍会显示 Java 8。
-- 临时切换 Java 版本可以在 PowerShell 中设置 `$env:JAVA_HOME` 和 `$env:Path`，只影响当前窗口。永久切换需要在 Windows 环境变量中设置 `JAVA_HOME=C:\Users\Mark Chin\.jdks\openjdk-26.0.1`，并把 `%JAVA_HOME%\bin` 放到旧 Java 8 路径之前。
-- `where java` 用于检查 Windows 当前会优先使用哪个 Java。输出列表第一条最关键；如果第一条是 `D:\Program Files\Java\jdk1.8.0_361\bin\java.exe`，说明系统仍优先使用 Java 8；如果第一条是 `C:\Users\Mark Chin\.jdks\openjdk-26.0.1\bin\java.exe`，说明 JDK 26 已成为默认命令行 Java。
-- Oracle Java 8 安装器常会在 `Path` 中加入 `java8path` 或 `javapath`，这些路径可能抢先命中旧版本 Java。对于需要 JDK 17+ 的项目，应删除、下移这些旧路径，或确保 `%JAVA_HOME%\bin` 排在它们前面。
-- Java 包名是源码层面的命名空间，例如 `cn.edu.cuc.airenpy`。修改包名不能只改文件夹，还要同步修改每个 Java 文件顶部的 `package` 声明和相关 `import`。使用 IDEA 的 `Refactor -> Rename` 比手工改目录更安全。
-- IDEA 模块名是 IDE 对项目结构的内部识别，不一定等于文件夹名、Maven `artifactId` 或 Java 包名。因为模块是从 Maven 导入的，直接在 IDEA 中改模块名可能在重新导入 Maven 后被覆盖，所以最终应以 `pom.xml` 和 Maven 重新导入结果为准。
-- Spring Boot 运行配置依赖主类和模块。包名迁移后，旧的 `Class10Application` 运行配置应删除或停用，新的运行配置应指向 `cn.edu.cuc.airenpy.MainApplication`，否则 IDEA 可能继续尝试运行旧包路径下的类。
-- 最终验证不是看名称是否显示漂亮，而是看构建是否成功。切换到 `openjdk version "26.0.1"` 后执行 `.\mvnw.cmd clean compile`，Maven Enforcer 检查通过，55 个 Java 源文件完成编译并输出 `BUILD SUCCESS`，说明项目命名和 Java 包迁移没有破坏后端编译。

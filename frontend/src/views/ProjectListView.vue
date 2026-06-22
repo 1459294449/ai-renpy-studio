@@ -187,6 +187,7 @@ function formatDate(iso: string): string {
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString()
 }
+
 </script>
 
 <style scoped>

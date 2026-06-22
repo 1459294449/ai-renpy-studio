@@ -57,6 +57,11 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public Map<String, Object> getCurrentUser(String token) {
         Long userId = JwtUtil.getUserId(token);
+        return getCurrentUserById(userId);
+    }
+
+    @Override
+    public Map<String, Object> getCurrentUserById(Long userId) {
         User user = userService.findById(userId);
         if (user == null) {
             throw new RuntimeException("用户不存在");

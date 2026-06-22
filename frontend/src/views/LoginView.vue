@@ -3,7 +3,8 @@
     class="login-page"
     :class="{
       'theme-vintage': themeStore.currentTheme === 'vintage',
-      'theme-burgundy': themeStore.currentTheme === 'burgundy'
+      'theme-burgundy': themeStore.currentTheme === 'burgundy',
+      'theme-sakura': themeStore.currentTheme === 'sakura'
     }"
   >
     <div class="login-card">
@@ -323,6 +324,36 @@ async function handleLogin() {
   --login-button-bg: linear-gradient(135deg, #8d2948, #b14d68);
   --login-button-color: #fff;
   --login-button-shadow: rgba(177, 77, 104, 0.36);
+}
+
+/* ===== Sakura (简约白) Theme ===== */
+.theme-sakura.login-page {
+  --login-bg:
+    radial-gradient(circle at 22% 20%, rgba(244, 143, 177, 0.22), transparent 34%),
+    radial-gradient(circle at 78% 74%, rgba(255, 205, 220, 0.3), transparent 32%),
+    linear-gradient(180deg, #fff5f8, #fdeef3);
+  --login-card-light: rgba(255, 255, 255, 0.92);
+  --login-card-dark: rgba(255, 245, 248, 0.86);
+  --login-card-border: rgba(244, 143, 177, 0.28);
+  --login-card-highlight: rgba(255, 255, 255, 0.9);
+  --login-card-shadow: rgba(244, 143, 177, 0.22);
+  --login-text: #4a3b41;
+  --login-text-secondary: rgba(74, 59, 65, 0.8);
+  --login-text-muted: rgba(74, 59, 65, 0.5);
+  --login-accent: #ec407a;
+  --login-accent-strong: #d81b60;
+  --login-input-bg: #ffffff;
+  --login-input-autofill-bg: #fff;
+  --login-input-bg-focus: #fff;
+  --login-input-border: rgba(244, 143, 177, 0.3);
+  --login-input-border-focus: rgba(236, 64, 122, 0.55);
+  --login-button-bg: linear-gradient(135deg, #f48fb1, #ec6f9e);
+  --login-button-color: #fff;
+  --login-button-shadow: rgba(244, 143, 177, 0.4);
+}
+
+.theme-sakura.login-page .form-input::placeholder {
+  color: rgba(74, 59, 65, 0.38);
 }
 
 </style>

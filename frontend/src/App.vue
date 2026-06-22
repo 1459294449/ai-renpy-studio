@@ -396,4 +396,201 @@ body {
   background: linear-gradient(90deg, #8d2948, #dc6d86) !important;
 }
 
+/* ===== Sakura (简约白) Theme – Global Overrides ===== */
+.theme-sakura .el-card {
+  background: #ffffff !important;
+  border-color: rgba(244, 143, 177, 0.18) !important;
+  color: #4a3b41;
+  box-shadow: 0 8px 26px rgba(244, 143, 177, 0.1) !important;
+}
+
+.theme-sakura .el-card__header {
+  border-bottom-color: rgba(244, 143, 177, 0.16) !important;
+  color: #3a2e33;
+}
+
+.theme-sakura .el-empty__description p {
+  color: rgba(74, 59, 65, 0.5);
+}
+
+.theme-sakura .el-loading-mask {
+  background-color: rgba(253, 247, 249, 0.82);
+}
+
+.theme-sakura .el-form-item__label {
+  color: rgba(74, 59, 65, 0.82) !important;
+}
+
+.theme-sakura .el-input__wrapper,
+.theme-sakura .el-select__wrapper,
+.theme-sakura .el-input-number .el-input__wrapper {
+  background-color: #fff !important;
+  box-shadow: 0 0 0 1px rgba(244, 143, 177, 0.28) inset !important;
+}
+
+.theme-sakura .el-input__wrapper:hover,
+.theme-sakura .el-select__wrapper:hover,
+.theme-sakura .el-input-number .el-input__wrapper:hover {
+  box-shadow: 0 0 0 1px rgba(236, 64, 122, 0.4) inset !important;
+}
+
+.theme-sakura .el-input__wrapper.is-focus,
+.theme-sakura .el-select__wrapper.is-focused,
+.theme-sakura .el-input-number .el-input__wrapper.is-focus {
+  box-shadow: 0 0 0 1px #ec407a inset !important;
+}
+
+.theme-sakura .el-input__inner,
+.theme-sakura .el-textarea__inner {
+  background-color: #fff;
+  border-color: rgba(244, 143, 177, 0.28);
+  color: #4a3b41;
+}
+
+.theme-sakura .el-select__placeholder,
+.theme-sakura .el-select__selected-item,
+.theme-sakura .el-select__selected-item span {
+  color: #4a3b41;
+}
+
+.theme-sakura .el-input__inner::placeholder,
+.theme-sakura .el-textarea__inner::placeholder {
+  color: rgba(74, 59, 65, 0.38);
+}
+
+.theme-sakura .el-select .el-input .el-select__caret,
+.theme-sakura .el-select .el-select__caret {
+  color: rgba(74, 59, 65, 0.5);
+}
+
+.theme-sakura .el-input-number__decrease,
+.theme-sakura .el-input-number__increase {
+  background: rgba(244, 143, 177, 0.1);
+  border-color: rgba(244, 143, 177, 0.24);
+  color: #8a6470;
+}
+
+.theme-sakura .el-input-number__decrease:hover,
+.theme-sakura .el-input-number__increase:hover {
+  color: #d81b60;
+  background: rgba(244, 143, 177, 0.18);
+}
+
+.theme-sakura .el-button--primary {
+  background: linear-gradient(135deg, #f48fb1, #ec6f9e) !important;
+  border: none !important;
+  color: #fff !important;
+}
+
+.theme-sakura .el-button--primary:hover {
+  box-shadow: 0 0 20px rgba(244, 143, 177, 0.4) !important;
+  opacity: 0.94;
+}
+
+.theme-sakura .el-tag {
+  border-color: rgba(244, 143, 177, 0.26);
+}
+
+.theme-sakura .el-table {
+  background-color: transparent !important;
+  color: #4a3b41;
+}
+
+.theme-sakura .el-table tr {
+  background-color: transparent !important;
+}
+
+.theme-sakura .el-table th.el-table__cell {
+  background-color: rgba(244, 143, 177, 0.08) !important;
+  color: rgba(74, 59, 65, 0.72);
+}
+
+.theme-sakura .el-table td.el-table__cell {
+  border-bottom-color: rgba(244, 143, 177, 0.14);
+}
+
+.theme-sakura .el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell {
+  background-color: rgba(244, 143, 177, 0.08) !important;
+}
+
+.theme-sakura .el-table__inner-wrapper::before {
+  background-color: rgba(244, 143, 177, 0.16);
+}
+
+.theme-sakura ~ .el-overlay .el-dialog,
+.theme-sakura .el-dialog {
+  background: #ffffff !important;
+  border: 1px solid rgba(244, 143, 177, 0.2) !important;
+  box-shadow: 0 20px 60px rgba(244, 143, 177, 0.18) !important;
+}
+
+.theme-sakura ~ .el-overlay .el-dialog__title,
+.theme-sakura .el-dialog__title {
+  color: #3a2e33 !important;
+}
+
+.theme-sakura ~ .el-overlay .el-dialog .el-form-item__label {
+  color: rgba(74, 59, 65, 0.82) !important;
+}
+
+.theme-sakura ~ .el-overlay .el-dialog .el-input__wrapper,
+.theme-sakura ~ .el-overlay .el-dialog .el-select__wrapper,
+.theme-sakura ~ .el-overlay .el-dialog .el-textarea__inner {
+  background-color: #fff !important;
+  box-shadow: 0 0 0 1px rgba(244, 143, 177, 0.28) inset !important;
+}
+
+.theme-sakura ~ .el-overlay .el-dialog .el-input__inner,
+.theme-sakura ~ .el-overlay .el-dialog .el-textarea__inner {
+  color: #4a3b41;
+}
+
+.theme-sakura ~ .el-overlay .el-dialog .el-input__inner::placeholder,
+.theme-sakura ~ .el-overlay .el-dialog .el-textarea__inner::placeholder {
+  color: rgba(74, 59, 65, 0.38);
+}
+
+.theme-sakura ~ .el-overlay .el-dialog .el-select__placeholder {
+  color: rgba(74, 59, 65, 0.6);
+}
+
+.theme-sakura ~ .el-overlay .el-drawer {
+  background: #ffffff !important;
+  border-left: 1px solid rgba(244, 143, 177, 0.18) !important;
+}
+
+.theme-sakura ~ .el-overlay .el-drawer__header,
+.theme-sakura ~ .el-overlay .el-drawer__title {
+  color: #3a2e33 !important;
+  border-bottom-color: rgba(244, 143, 177, 0.14);
+}
+
+.theme-sakura ~ .el-overlay .el-drawer .el-input__wrapper,
+.theme-sakura ~ .el-overlay .el-drawer .el-select__wrapper,
+.theme-sakura ~ .el-overlay .el-drawer .el-textarea__inner {
+  background-color: #fff !important;
+  box-shadow: 0 0 0 1px rgba(244, 143, 177, 0.28) inset !important;
+}
+
+.theme-sakura ~ .el-overlay .el-drawer .el-input__inner,
+.theme-sakura ~ .el-overlay .el-drawer .el-textarea__inner {
+  color: #4a3b41;
+}
+
+.theme-sakura .el-segmented {
+  background: rgba(244, 143, 177, 0.1) !important;
+}
+
+.theme-sakura .el-tabs__item {
+  color: rgba(74, 59, 65, 0.66) !important;
+}
+
+.theme-sakura .el-tabs__item.is-active {
+  color: #ec407a !important;
+}
+
+.theme-sakura .el-tabs__active-bar {
+  background: linear-gradient(90deg, #f48fb1, #ec407a) !important;
+}
+
 </style>

@@ -3,19 +3,18 @@ spring:
     import: optional:file:.env[.properties]
   application:
     name: ai-renpy-studio
+  devtools:
+    restart:
+      enabled: false
   datasource:
-    url: jdbc:h2:file:./data/ai-renpy-studio;AUTO_SERVER=TRUE
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
+    url: jdbc:mysql://localhost:3306/ai_renpy_studio?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: renpy
+    password: renpy123
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
 
 server:
   port: 8081
@@ -25,6 +24,19 @@ app:
 
 dashscope:
   api-key: ${DASHSCOPE_API_KEY}
+
+# 抠图微服务 (Python rembg + isnet-anime)
+# 留空则不调用微服务, 直接使用内置颜色泛洪算法
+matting:
+  service:
+    url: ${MATTING_SERVICE_URL:http://127.0.0.1:8500}
+    # 后端启动时自动拉起 Python 抠图微服务; 关闭后端时一并停止
+    auto-start: ${MATTING_AUTO_START:true}
+    dir: ${MATTING_DIR:./services/matting}
+    host: 127.0.0.1
+    port: 8500
+    python: ${MATTING_PYTHON:}
+    model: ${REMBG_MODEL:isnet-anime}
 
 music:
   provider: minimax

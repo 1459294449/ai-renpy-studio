@@ -57,6 +57,12 @@ const router = createRouter({
           path: 'projects/:projectId/gui-settings',
           name: 'GuiSettings',
           component: () => import('../views/GuiSettingsView.vue')
+        },
+        {
+          path: 'users',
+          name: 'UserManagement',
+          component: () => import('../views/UserManagementView.vue'),
+          meta: { requiresAdmin: true }
         }
       ]
     }
@@ -79,9 +85,18 @@ router.beforeEach((to, _from, next) => {
   if (to.matched.some(record => record.meta.requiresAuth)) {
     if (!token) {
       next('/login')
-    } else {
-      next()
+      return
     }
+    // 管理员专属页面校验
+    if (to.matched.some(record => record.meta.requiresAdmin)) {
+      const stored = localStorage.getItem('user')
+      const role = stored ? JSON.parse(stored).role : null
+      if (role !== 'ADMIN') {
+        next('/projects')
+        return
+      }
+    }
+    next()
   } else {
     next()
   }

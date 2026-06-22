@@ -39,17 +39,17 @@ An AI-powered visual novel creation platform built with Vue 3 and Spring Boot. C
 ```bash
 git clone https://github.com/1459294449/ai-renpy-studio.git
 cd ai-renpy-studio
+npm install
 ```
 
 2. Start the backend (port 8081)
 ```bash
-mvn spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
 3. Start the frontend development server (port 5173)
 ```bash
 cd frontend
-npm install
 npm run dev
 ```
 

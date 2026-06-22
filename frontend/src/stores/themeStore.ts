@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-export type ThemeType = 'dark' | 'vintage' | 'burgundy'
+export type ThemeType = 'dark' | 'vintage' | 'burgundy' | 'sakura'
 
-const THEME_ORDER: ThemeType[] = ['dark', 'vintage', 'burgundy']
+const THEME_ORDER: ThemeType[] = ['dark', 'vintage', 'burgundy', 'sakura']
 
 export const useThemeStore = defineStore('theme', () => {
   const savedTheme = localStorage.getItem('app-theme') as ThemeType | null

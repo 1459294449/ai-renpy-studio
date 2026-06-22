@@ -3,7 +3,8 @@
     class="register-page"
     :class="{
       'theme-vintage': themeStore.currentTheme === 'vintage',
-      'theme-burgundy': themeStore.currentTheme === 'burgundy'
+      'theme-burgundy': themeStore.currentTheme === 'burgundy',
+      'theme-sakura': themeStore.currentTheme === 'sakura'
     }"
   >
     <div class="register-card">
@@ -390,6 +391,39 @@ async function handleRegister() {
   --register-success: #f4b6c4;
   --register-success-bg: rgba(220, 109, 134, 0.1);
   --register-success-border: rgba(220, 109, 134, 0.22);
+}
+
+/* ===== Sakura (简约白) Theme ===== */
+.theme-sakura.register-page {
+  --register-bg:
+    radial-gradient(circle at 18% 20%, rgba(244, 143, 177, 0.22), transparent 36%),
+    radial-gradient(circle at 80% 76%, rgba(255, 205, 220, 0.32), transparent 32%),
+    linear-gradient(180deg, #fff5f8, #fdeef3);
+  --register-card-light: rgba(255, 255, 255, 0.92);
+  --register-card-dark: rgba(255, 245, 248, 0.86);
+  --register-card-border: rgba(244, 143, 177, 0.28);
+  --register-card-highlight: rgba(255, 255, 255, 0.9);
+  --register-card-shadow: rgba(244, 143, 177, 0.22);
+  --register-text: #4a3b41;
+  --register-text-secondary: rgba(74, 59, 65, 0.8);
+  --register-text-muted: rgba(74, 59, 65, 0.5);
+  --register-accent: #ec407a;
+  --register-accent-strong: #d81b60;
+  --register-input-bg: #ffffff;
+  --register-input-autofill-bg: #fff;
+  --register-input-bg-focus: #fff;
+  --register-input-border: rgba(244, 143, 177, 0.3);
+  --register-input-border-focus: rgba(236, 64, 122, 0.55);
+  --register-button-bg: linear-gradient(135deg, #f48fb1, #ec6f9e);
+  --register-button-color: #fff;
+  --register-button-shadow: rgba(244, 143, 177, 0.4);
+  --register-success: #d81b60;
+  --register-success-bg: rgba(244, 143, 177, 0.14);
+  --register-success-border: rgba(244, 143, 177, 0.3);
+}
+
+.theme-sakura.register-page .form-input::placeholder {
+  color: rgba(74, 59, 65, 0.38);
 }
 
 </style>

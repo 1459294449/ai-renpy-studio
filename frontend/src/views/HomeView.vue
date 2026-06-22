@@ -1,5 +1,5 @@
 <template>
-  <div class="home-page" :class="{ 'theme-vintage': currentTheme === 'vintage', 'theme-burgundy': currentTheme === 'burgundy' }">
+  <div class="home-page" :class="{ 'theme-vintage': currentTheme === 'vintage', 'theme-burgundy': currentTheme === 'burgundy', 'theme-sakura': currentTheme === 'sakura' }">
     <!-- 导航栏 -->
     <header class="navbar">
       <div class="navbar-inner">
@@ -22,6 +22,7 @@
           <button class="theme-toggle" @click="toggleTheme" :title="themeToggleTitle">
             <svg v-if="currentTheme === 'burgundy'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>
             <svg v-else-if="currentTheme === 'vintage'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg v-else-if="currentTheme === 'sakura'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1.5 2 1.5 4 0 6-1.5-2-1.5-4 0-6zM20.5 9c-2 1.5-4 1.5-6 0 2-1.5 4-1.5 6 0zM17.3 19c-1.6-1.9-1.6-3.9 0-5.8 1.6 1.9 1.6 3.9 0 5.8zM6.7 19c1.6-1.9 1.6-3.9 0-5.8-1.6 1.9-1.6 3.9 0 5.8zM3.5 9c2 1.5 4 1.5 6 0-2-1.5-4-1.5-6 0z"/><circle cx="12" cy="12" r="1.6"/></svg>
             <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
           <button v-if="isLoggedIn" class="btn-ghost" @click="goToDashboard">进入工作台</button>
@@ -139,10 +140,11 @@ function goToRegister() {
 const themeStore = useThemeStore()
 const currentTheme = computed(() => themeStore.currentTheme)
 const themeToggleTitle = computed(() => {
-  const map = {
+  const map: Record<string, string> = {
     dark: '切换复古主题',
     vintage: '切换酒红主题',
-    burgundy: '切换暗黑主题'
+    burgundy: '切换简约白主题',
+    sakura: '切换暗黑主题'
   }
   return map[currentTheme.value]
 })
@@ -250,7 +252,9 @@ function buildGalleryCards(items: GalleryAsset[]) {
       map: texture,
       roughness: 0.62,
       metalness: 0.04,
-      side: THREE.DoubleSide
+      side: THREE.DoubleSide,
+      transparent: item.assetType === 'characterSprite',
+      alphaTest: item.assetType === 'characterSprite' ? 0.04 : 0
     })
     const mesh = new THREE.Mesh(geometry, material)
     setGalleryCardTransform(mesh, index - center)
@@ -328,7 +332,6 @@ function bindGalleryInteraction(canvas: HTMLCanvasElement) {
   canvas.addEventListener('pointermove', handleGalleryPointerMove)
   canvas.addEventListener('pointerup', handleGalleryPointerEnd)
   canvas.addEventListener('pointercancel', handleGalleryPointerEnd)
-  canvas.addEventListener('wheel', handleGalleryWheel, { passive: false })
 }
 
 function unbindGalleryInteraction(canvas: HTMLCanvasElement) {
@@ -336,7 +339,6 @@ function unbindGalleryInteraction(canvas: HTMLCanvasElement) {
   canvas.removeEventListener('pointermove', handleGalleryPointerMove)
   canvas.removeEventListener('pointerup', handleGalleryPointerEnd)
   canvas.removeEventListener('pointercancel', handleGalleryPointerEnd)
-  canvas.removeEventListener('wheel', handleGalleryWheel)
 }
 
 function handleGalleryPointerDown(event: PointerEvent) {
@@ -362,13 +364,6 @@ function handleGalleryPointerEnd(event: PointerEvent) {
     canvas.releasePointerCapture(event.pointerId)
   }
   galleryPointerState = null
-  galleryInteractionPauseUntil = performance.now() + 1600
-}
-
-function handleGalleryWheel(event: WheelEvent) {
-  event.preventDefault()
-  galleryPathOffset -= event.deltaY * 0.006
-  galleryRotationOffset -= event.deltaX * 0.004
   galleryInteractionPauseUntil = performance.now() + 1600
 }
 
@@ -1207,7 +1202,10 @@ function disposeArtGallery() {
   inset: 0;
   width: 100%;
   height: 100%;
-  background: url('/I1.png') center/cover no-repeat;
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(255, 255, 255, 0.28), transparent 18%),
+    radial-gradient(ellipse at 50% 48%, rgba(255, 196, 214, 0.34), transparent 36%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0));
   z-index: 1;
 }
 
@@ -1442,13 +1440,17 @@ function disposeArtGallery() {
 /* ===== Gallery ===== */
 .gallery-section {
   background: var(--bg-primary);
+  padding-block: 72px;
+}
+
+.gallery-section .section-inner {
+  max-width: 1680px;
 }
 
 .art-gallery-shell {
   position: relative;
-  height: min(620px, 72vh);
-  min-height: 430px;
-  border-radius: 8px;
+  height: min(880px, 88vh);
+  min-height: 520px;
   overflow: hidden;
   background:
     linear-gradient(rgba(255,255,255,0.026) 1px, transparent 1px),
@@ -1456,8 +1458,16 @@ function disposeArtGallery() {
     radial-gradient(circle at 50% 42%, rgba(88, 148, 255, 0.18), transparent 36%),
     #020304;
   background-size: 64px 64px, 64px 64px, 100% 100%, 100% 100%;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.52);
+  border: none;
+  /* 四边羽化淡出，保留深色背景但与页面背景平滑过渡 */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 10%, #000 90%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 10%, #000 90%, transparent 100%);
+  mask-composite: intersect;
 }
 
 .art-gallery-canvas {
@@ -1472,7 +1482,7 @@ function disposeArtGallery() {
   width: 100% !important;
   height: 100% !important;
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .art-gallery-canvas :deep(canvas:active) {
@@ -1594,8 +1604,8 @@ function disposeArtGallery() {
     grid-template-columns: 1fr;
   }
   .art-gallery-shell {
-    height: 430px;
-    min-height: 430px;
+    height: 70vh;
+    min-height: 460px;
   }
   .workflow-steps {
     flex-direction: column;
@@ -1972,6 +1982,135 @@ function disposeArtGallery() {
     background-position: 100% 65%;
     filter: brightness(1.08);
   }
+}
+
+/* ===== Sakura (简约白) Theme ===== */
+.theme-sakura {
+  --bg-primary: #fff5f8;
+  --bg-navbar: rgba(255, 245, 248, 0.86);
+  --bg-card: rgba(255, 255, 255, 0.72);
+  --bg-code: #fde9f0;
+  --bg-editor: #ffffff;
+  --border-color: rgba(244, 143, 177, 0.2);
+  --text-primary: #4a3b41;
+  --text-secondary: rgba(74, 59, 65, 0.6);
+  --text-muted: rgba(74, 59, 65, 0.45);
+  --accent-primary: #ec407a;
+  --accent-secondary: #d81b60;
+  --btn-primary-bg: linear-gradient(135deg, #f48fb1, #ec6f9e);
+  --btn-primary-color: #fff;
+  --editor-nodes-bg: #ffffff;
+  --editor-node-bg: #fff5f8;
+  --editor-node-border: rgba(244, 143, 177, 0.24);
+  background: linear-gradient(180deg, #fff5f8, #fdeef3);
+  color: #4a3b41;
+}
+
+.theme-sakura .brand-icon svg rect[stroke="#fff"] {
+  stroke: #4a3b41;
+}
+
+.theme-sakura .hero-title {
+  background: linear-gradient(180deg, #ec407a 0%, rgba(216, 27, 96, 0.7) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 30px rgba(244, 143, 177, 0.3));
+}
+
+.theme-sakura .hero-title::after {
+  background: linear-gradient(90deg, transparent 0%, rgba(244, 143, 177, 0.14) 30%, rgba(236, 64, 122, 0.4) 50%, rgba(244, 143, 177, 0.14) 70%, transparent 100%);
+}
+
+.theme-sakura .nav-link:hover {
+  color: var(--accent-primary);
+}
+
+.theme-sakura .btn-primary-sm:hover,
+.theme-sakura .btn-primary:hover {
+  background: var(--accent-secondary);
+}
+
+.theme-sakura .hero-glow-1 {
+  background: rgba(244, 143, 177, 0.28);
+}
+
+.theme-sakura .hero-glow-2 {
+  background: rgba(255, 205, 220, 0.34);
+}
+
+.theme-sakura .hero-glow-3 {
+  background: rgba(236, 64, 122, 0.08);
+}
+
+.theme-sakura .hero-grid {
+  background-image:
+    linear-gradient(rgba(244, 143, 177, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 143, 177, 0.06) 1px, transparent 1px);
+}
+
+.theme-sakura .node-title {
+  color: #4a3b41;
+}
+
+.theme-sakura .node-label,
+.theme-sakura .node-detail-item,
+.theme-sakura .node-detail-more,
+.theme-sakura .node-branch-count {
+  color: rgba(74, 59, 65, 0.55);
+}
+
+.theme-sakura .conn-label {
+  color: rgba(74, 59, 65, 0.7);
+  background: rgba(255, 245, 248, 0.92);
+}
+
+.theme-sakura .arrow-glow {
+  background: radial-gradient(circle, rgba(244, 143, 177, 0.22) 0%, transparent 70%);
+}
+
+.theme-sakura .showcase-arrow svg {
+  filter: drop-shadow(0 0 8px rgba(244, 143, 177, 0.45));
+}
+
+.theme-sakura .feature-card {
+  border-left-color: rgba(244, 143, 177, 0.5);
+}
+
+.theme-sakura .feature-card:hover {
+  background: rgba(255, 255, 255, 0.7);
+  border-left-color: var(--accent-primary);
+}
+
+.theme-sakura .feature-num {
+  color: rgba(244, 143, 177, 0.28);
+}
+
+.theme-sakura .step-number {
+  color: rgba(244, 143, 177, 0.4);
+}
+
+.theme-sakura .step-connector svg {
+  stroke: rgba(236, 64, 122, 0.4);
+}
+
+.theme-sakura .art-gallery-shell {
+  background:
+    linear-gradient(rgba(244, 143, 177, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 143, 177, 0.05) 1px, transparent 1px),
+    radial-gradient(circle at 50% 42%, rgba(244, 143, 177, 0.16), transparent 36%),
+    #fffafc;
+  background-size: 64px 64px, 64px 64px, 100% 100%, 100% 100%;
+  border-color: rgba(244, 143, 177, 0.2);
+}
+
+.theme-sakura .cta-inner {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(244, 143, 177, 0.22);
+}
+
+.theme-sakura .cta-glow {
+  background: rgba(244, 143, 177, 0.18);
 }
 
 </style>

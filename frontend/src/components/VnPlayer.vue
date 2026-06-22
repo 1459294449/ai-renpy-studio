@@ -127,7 +127,21 @@ let currentMusic: HTMLAudioElement | null = null
 
 function getAssetUrl(assetKey: string): string {
   const asset = props.assets.find(a => a.assetKey === assetKey)
-  return asset?.filePath ?? ''
+  return normalizeAssetUrl(asset?.filePath)
+}
+
+function normalizeAssetUrl(filePath?: string): string {
+  if (!filePath) return ''
+  const normalized = filePath.replace(/\\/g, '/')
+  const publicIndex = normalized.toLowerCase().lastIndexOf('/frontend/public/')
+  if (publicIndex >= 0) {
+    return normalized.slice(publicIndex + '/frontend/public'.length)
+  }
+  if (/^[a-z]:\//i.test(normalized)) {
+    const fileName = normalized.split('/').pop()
+    return fileName ? `/${fileName}` : ''
+  }
+  return normalized
 }
 
 function getCharacterName(characterKey: string): string {

@@ -21,7 +21,14 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-      window.location.href = '/login'
+      const path = window.location.pathname
+      const requestUrl = error.config?.url ?? ''
+      const isPublicPage = path === '/' || path === '/login' || path === '/register'
+      const isPublicApi = requestUrl.includes('/assets/gallery')
+
+      if (!isPublicPage && !isPublicApi) {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }

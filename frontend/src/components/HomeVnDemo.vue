@@ -1,5 +1,5 @@
 <template>
-  <div ref="demoRoot" class="home-vn-demo" :class="{ 'choice-active': showChoices }" @click="handleStageClick">
+  <div class="home-vn-demo" :class="{ 'choice-active': showChoices }" @click="handleStageClick">
     <div class="vn-bg" :class="sceneClass" :style="backgroundStyle"></div>
     <div class="vn-vignette"></div>
     <div class="vn-light"></div>
@@ -22,7 +22,7 @@
         视觉小说是一种融合文字叙事、角色立绘、背景场景与分支选择的互动故事形式，
         创作者可以通过剧情节点与选项，引导玩家体验多线剧情和沉浸式演出。
         AI Ren'Py Studio 面向视觉小说创作者，整合角色、场景、剧情节点与分支选择，
-        帮助创作者快速搭建互动故事、即时预览演出效果，并导出 Ren'Py 项目继续打磨。
+        让灵感快速变成可预览、可导出的 Ren'Py 作品。
       </p>
     </div>
 
@@ -44,6 +44,8 @@
     </div>
 
     <div v-else class="dialogue-box">
+      <span class="vn-deco vn-deco-flower" aria-hidden="true"></span>
+      <span class="vn-deco vn-deco-star" aria-hidden="true"></span>
       <div class="speaker-row">
         <span v-if="speakerName" class="speaker-name">{{ speakerName }}</span>
         <span v-else class="speaker-name narration">旁白</span>
@@ -164,10 +166,9 @@ const projectCharacters = ref<Character[]>([])
 const currentNode = ref<Node | null>(null)
 const blockIndex = ref(0)
 const backgroundUrl = ref('')
-const spriteUrl = ref('/I1.png')
+const spriteUrl = ref('')
 const speakerName = ref('')
 const projectChoiceMode = ref(false)
-const demoRoot = ref<HTMLDivElement | null>(null)
 const musicEnabled = ref(true)
 const musicPlaying = ref(false)
 const musicBlocked = ref(false)
@@ -382,7 +383,7 @@ async function loadProjectDemo() {
   } catch (error) {
     projectLoaded.value = false
     backgroundUrl.value = ''
-    spriteUrl.value = '/I1.png'
+    spriteUrl.value = ''
     playCurrentLine()
   }
 }
@@ -396,7 +397,7 @@ function restartProjectDemo() {
   }
 
   backgroundUrl.value = ''
-  setSpriteUrl(findFirstSpriteUrl() || '/I1.png')
+  setSpriteUrl(findFirstSpriteUrl())
   speakerName.value = ''
   visibleText.value = ''
   fullText.value = ''
@@ -478,7 +479,7 @@ function applyProjectBlock(block: ContentBlock) {
       spriteUrl.value = ''
       return false
     case 'show':
-      setSpriteUrl(getAssetUrl(block.assetKey ?? '') || findSpriteByCharacter(block.characterKey) || spriteUrl.value || '/I1.png')
+      setSpriteUrl(getAssetUrl(block.assetKey ?? '') || findSpriteByCharacter(block.characterKey) || spriteUrl.value)
       return false
     case 'hide':
       spriteUrl.value = ''
@@ -497,7 +498,25 @@ function applyProjectBlock(block: ContentBlock) {
 }
 
 function getAssetUrl(assetKey: string) {
-  return projectAssets.value.find(asset => asset.assetKey === assetKey)?.filePath ?? ''
+  const asset = projectAssets.value.find(asset => asset.assetKey === assetKey)
+  return normalizeAssetUrl(asset?.filePath)
+}
+
+function normalizeAssetUrl(filePath?: string) {
+  if (!filePath) return ''
+  const normalized = filePath.replace(/\\/g, '/')
+  const publicIndex = normalized.toLowerCase().lastIndexOf('/frontend/public/')
+  if (publicIndex >= 0) {
+    return normalized.slice(publicIndex + '/frontend/public'.length)
+  }
+  if (/^[a-z]:\//i.test(normalized)) {
+    const uploadsIndex = normalized.toLowerCase().lastIndexOf('/uploads/')
+    if (uploadsIndex >= 0) {
+      return normalized.slice(uploadsIndex)
+    }
+    return ''
+  }
+  return normalized
 }
 
 function getCharacterName(characterKey: string) {
@@ -506,13 +525,15 @@ function getCharacterName(characterKey: string) {
 
 function findSpriteByCharacter(characterKey?: string) {
   if (!characterKey) return ''
-  return projectAssets.value.find(asset =>
+  const asset = projectAssets.value.find(asset =>
     asset.assetType === 'characterSprite' && asset.assetKey.includes(characterKey)
-  )?.filePath ?? ''
+  )
+  return normalizeAssetUrl(asset?.filePath)
 }
 
 function findFirstSpriteUrl() {
-  return projectAssets.value.find(asset => asset.assetType === 'characterSprite')?.filePath ?? ''
+  const asset = projectAssets.value.find(asset => asset.assetType === 'characterSprite')
+  return normalizeAssetUrl(asset?.filePath)
 }
 
 function setSpriteUrl(url: string) {
@@ -539,7 +560,13 @@ async function processCheckerboardSprite(url: string): Promise<string> {
   if (!ctx || canvas.width < 16 || canvas.height < 16) return url
 
   ctx.drawImage(image, 0, 0)
-  const frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  let frame: ImageData
+  try {
+    frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  } catch {
+    processedSpriteCache.set(url, url)
+    return url
+  }
   const visited = new Uint8Array(canvas.width * canvas.height)
   const queue: [number, number][] = []
   let transparentCount = 0
@@ -579,7 +606,13 @@ async function processCheckerboardSprite(url: string): Promise<string> {
   }
 
   ctx.putImageData(frame, 0, 0)
-  const processedUrl = canvas.toDataURL('image/png')
+  let processedUrl: string
+  try {
+    processedUrl = canvas.toDataURL('image/png')
+  } catch {
+    processedSpriteCache.set(url, url)
+    return url
+  }
   processedSpriteCache.set(url, processedUrl)
   return processedUrl
 }
@@ -604,9 +637,13 @@ function isCheckerPixel(frame: ImageData, offset: number) {
   const r = frame.data[offset]
   const g = frame.data[offset + 1]
   const b = frame.data[offset + 2]
+  const a = frame.data[offset + 3]
+  // 已透明像素：允许 flood-fill 穿过以保证连通性
+  if (a < 40) return true
   const brightness = (r + g + b) / 3
   const spread = Math.max(r, g, b) - Math.min(r, g, b)
-  return frame.data[offset + 3] > 220 && spread < 14 && brightness >= 145 && brightness <= 255
+  // 放宽白/近白底判定：容忍轻微色偏与渐变（检查剧本与 JPEG 伪影）
+  return a > 180 && brightness >= 150 && spread < 42
 }
 
 function loadImage(url: string): Promise<HTMLImageElement | null> {
@@ -706,6 +743,23 @@ function updateMusicVolume() {
   --anime-lilac: #caa8ff;
   --anime-cream: #fff7dd;
   --anime-ink: #22162e;
+  /* VN dialogue palette (default: dark/gold theme) */
+  --vn-accent: 226, 185, 88;
+  --vn-accent-strong: 178, 143, 64;
+  --vn-box-1: 51, 39, 21;
+  --vn-box-2: 21, 17, 12;
+  --vn-text: 247, 230, 187;
+  --vn-name: 247, 226, 168;
+  /* cute cartoon box: light cream base + dark ink text */
+  --vn-cute-1: 251, 247, 235;
+  --vn-cute-2: 244, 236, 218;
+  --vn-ink: 96, 70, 34;
+  --vn-title-top: #fffdf5;
+  --vn-title-mid: #f3ead4;
+  --vn-title-bottom: #d8bd80;
+  --vn-title-shadow: 18, 24, 24;
+  --vn-title-glow: 255, 246, 218;
+  --vn-title-stroke: 255, 255, 255;
   position: relative;
   width: 100%;
   min-height: 100vh;
@@ -714,6 +768,107 @@ function updateMusicVolume() {
   font-family: 'Inter', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   cursor: pointer;
   user-select: none;
+}
+
+/* Vintage theme: warm green base + orange-gold accent */
+.theme-vintage .home-vn-demo {
+  --vn-accent: 212, 128, 62;
+  --vn-accent-strong: 187, 104, 48;
+  --vn-box-1: 40, 65, 57;
+  --vn-box-2: 13, 20, 18;
+  --vn-text: 240, 231, 207;
+  --vn-name: 232, 224, 200;
+  --vn-cute-1: 244, 245, 233;
+  --vn-cute-2: 226, 232, 214;
+  --vn-ink: 58, 70, 50;
+  --vn-title-top: #fff9df;
+  --vn-title-mid: #eadfb4;
+  --vn-title-bottom: #bfc47a;
+  --vn-title-shadow: 33, 49, 40;
+  --vn-title-glow: 238, 220, 154;
+  --vn-title-stroke: 255, 250, 232;
+}
+
+/* Burgundy theme: wine base + pink-red accent */
+.theme-burgundy .home-vn-demo {
+  --vn-accent: 220, 109, 134;
+  --vn-accent-strong: 177, 77, 104;
+  --vn-box-1: 74, 24, 44;
+  --vn-box-2: 24, 9, 17;
+  --vn-text: 255, 226, 234;
+  --vn-name: 255, 241, 244;
+  --vn-cute-1: 253, 244, 248;
+  --vn-cute-2: 248, 230, 238;
+  --vn-ink: 110, 38, 66;
+  --vn-title-top: #fff7f4;
+  --vn-title-mid: #f1d7dc;
+  --vn-title-bottom: #d889a3;
+  --vn-title-shadow: 58, 16, 34;
+  --vn-title-glow: 255, 218, 226;
+  --vn-title-stroke: 255, 246, 250;
+}
+
+/* Sakura theme: 简约白 + soft pink accent */
+.theme-sakura .home-vn-demo {
+  --vn-accent: 244, 143, 177;
+  --vn-accent-strong: 236, 64, 122;
+  --vn-box-1: 255, 235, 244;
+  --vn-box-2: 252, 240, 246;
+  --vn-text: 74, 59, 65;
+  --vn-name: 216, 27, 96;
+  --vn-cute-1: 255, 251, 253;
+  --vn-cute-2: 252, 238, 245;
+  --vn-ink: 150, 52, 90;
+  --vn-title-top: #ffffff;
+  --vn-title-mid: #fbdbe7;
+  --vn-title-bottom: #ee94b2;
+  --vn-title-shadow: 120, 60, 85;
+  --vn-title-glow: 255, 220, 233;
+  --vn-title-stroke: 255, 250, 252;
+  background: #fff5f8;
+}
+
+/* Sakura: 亮色 Hero 背景，让白主题在首屏可见 */
+.theme-sakura .scene-room {
+  background:
+    linear-gradient(180deg, #fff0f6 0%, #ffe3ee 58%, #ffd6e6 100%);
+}
+
+.theme-sakura .scene-library {
+  background:
+    radial-gradient(circle at 72% 24%, rgba(255, 192, 220, 0.45), transparent 36%),
+    linear-gradient(120deg, #fff4f9 0%, #ffe1ee 52%, #ffeef5 100%);
+}
+
+.theme-sakura .scene-nodes {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255, 183, 213, 0.5), transparent 38%),
+    linear-gradient(135deg, rgba(255, 240, 246, 0.6), rgba(255, 214, 230, 0.5)),
+    linear-gradient(145deg, #fff5fa 0%, #ffe0ec 52%, #fff0f6 100%);
+}
+
+.theme-sakura .vn-vignette {
+  background:
+    radial-gradient(circle at 50% 35%, transparent 0%, rgba(255, 200, 222, 0.12) 55%, rgba(236, 64, 122, 0.16) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 214, 230, 0.18));
+}
+
+.theme-sakura .home-vn-demo.choice-active .vn-vignette {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 214, 230, 0.2) 0%, rgba(236, 64, 122, 0.2) 50%, rgba(216, 27, 96, 0.3) 100%),
+    linear-gradient(180deg, rgba(255, 224, 236, 0.4), rgba(236, 64, 122, 0.22));
+}
+
+.theme-sakura .vn-light {
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0.35) 0%, transparent 26%);
+}
+
+.theme-sakura .vn-title-layer p {
+  color: #5a3344;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 12px rgba(244, 143, 177, 0.45),
+    0 0 18px rgba(255, 255, 255, 0.6);
 }
 
 .vn-bg,
@@ -745,7 +900,7 @@ function updateMusicVolume() {
   background:
     radial-gradient(circle at 50% 34%, rgba(202, 168, 255, 0.22), transparent 35%),
     linear-gradient(135deg, rgba(18, 21, 36, 0.35), rgba(78, 38, 72, 0.2)),
-    url('/.png') center/cover no-repeat;
+    linear-gradient(145deg, #15172b 0%, #312044 52%, #130f1d 100%);
 }
 
 .vn-vignette {
@@ -858,63 +1013,56 @@ function updateMusicVolume() {
   display: inline-block;
   overflow: hidden;
   margin: 0;
+  padding-bottom: 0;
   font-size: clamp(50px, 8vw, 118px);
-  line-height: 1;
+  line-height: 1.2;
   font-weight: 800;
   letter-spacing: 0;
   color: transparent;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.6) 0%,
-    #ffffff 32%,
-    #fff8fb 52%,
-    rgba(255, 221, 230, 0.72) 100%
+    var(--vn-title-top) 0%,
+    var(--vn-title-mid) 44%,
+    var(--vn-title-bottom) 100%
   );
+  background-size: 100% 140%;
   -webkit-background-clip: text;
   background-clip: text;
-  text-shadow: 0 8px 32px rgba(0, 0, 0, 0.46);
-  filter: drop-shadow(0 0 26px rgba(255, 183, 197, 0.18));
-  animation: titleGlow 3.8s ease-in-out infinite alternate;
+  -webkit-text-stroke: 1.5px rgba(var(--vn-title-stroke), 0.52);
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.36),
+    0 3px 0 rgba(var(--vn-title-shadow), 0.16),
+    0 8px 14px rgba(var(--vn-title-shadow), 0.24),
+    0 0 18px rgba(var(--vn-title-glow), 0.18);
+  filter: none;
+  animation: titleIn 900ms ease both, titleWarmBreath 4.8s ease-in-out infinite 900ms, titleAnimeFloat 3.6s ease-in-out infinite 900ms;
 }
 
 .vn-title-layer h1::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -45%;
-  width: 46%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.22) 28%,
-    rgba(255, 255, 255, 0.92) 50%,
-    rgba(255, 210, 225, 0.34) 72%,
-    transparent 100%
-  );
-  transform: skewX(-18deg);
-  animation: titleSweep 3.8s ease-in-out infinite;
-  pointer-events: none;
+  content: none;
 }
 
 .vn-title-layer p {
   max-width: min(820px, calc(100% - 48px));
-  margin: 18px auto 0;
-  color: rgba(255, 249, 240, 0.88);
-  font-size: clamp(13px, 1.2vw, 17px);
-  line-height: 1.85;
-  font-weight: 650;
-  letter-spacing: 0;
+  margin: -44px auto 0;
+  color: #fff8ec;
+  font-size: clamp(14px, 1.32vw, 19px);
+  line-height: 1.9;
+  font-weight: 800;
+  letter-spacing: 0.012em;
+  -webkit-text-stroke: 0.4px rgba(0, 0, 0, 0.45);
   text-shadow:
-    0 1px 0 rgba(42, 18, 58, 0.88),
-    0 3px 14px rgba(0, 0, 0, 0.58);
+    0 1px 0 rgba(0, 0, 0, 0.95),
+    0 0 1px rgba(0, 0, 0, 0.85),
+    0 2px 16px rgba(0, 0, 0, 0.62),
+    0 0 18px rgba(255, 209, 140, 0.28);
 }
 
 .vn-sprite-wrap {
   position: absolute;
   z-index: 4;
-  left: clamp(-180px, -8vw, -88px);
-  bottom: -34px;
+  left: clamp(-380px, -17vw, -220px);
+  bottom: -64px;
   width: min(920px, 58vw);
   transform: none;
   animation: spriteIn 800ms ease both;
@@ -952,32 +1100,61 @@ function updateMusicVolume() {
 .dialogue-box {
   position: absolute;
   z-index: 10;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  min-height: 190px;
-  padding: 30px clamp(34px, 6vw, 96px) 62px;
-  border: 3px solid rgba(178, 143, 64, 0.86);
-  border-radius: 0;
+  left: clamp(16px, 3.5vw, 60px);
+  right: clamp(16px, 3.5vw, 60px);
+  bottom: clamp(20px, 3.5vh, 42px);
+  min-height: 166px;
+  padding: 32px clamp(30px, 4vw, 56px) 58px;
+  border: 4px solid rgba(var(--vn-accent), 0.92);
+  border-radius: 30px;
   background:
-    linear-gradient(180deg, rgba(51, 39, 21, 0.88), rgba(21, 17, 12, 0.94)),
-    radial-gradient(circle at 50% 0%, rgba(216, 176, 83, 0.18), transparent 48%);
+    linear-gradient(180deg, rgba(var(--vn-accent), 0.12), transparent 42%),
+    linear-gradient(180deg, rgba(var(--vn-cute-1), 0.97), rgba(var(--vn-cute-2), 0.98));
   box-shadow:
-    0 -10px 32px rgba(0, 0, 0, 0.42),
-    inset 0 0 0 1px rgba(255, 226, 144, 0.28),
-    inset 0 12px 32px rgba(255, 229, 158, 0.08);
-  backdrop-filter: blur(8px);
+    0 20px 46px rgba(0, 0, 0, 0.34),
+    0 5px 0 rgba(var(--vn-accent-strong), 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(6px);
 }
 
 .dialogue-box::before {
   content: '';
   position: absolute;
-  inset: 9px;
-  border: 1px solid rgba(232, 193, 94, 0.58);
-  box-shadow:
-    inset 0 0 18px rgba(0, 0, 0, 0.42),
-    0 0 12px rgba(255, 220, 128, 0.16);
+  inset: 11px;
+  border: 2px dashed rgba(var(--vn-accent), 0.5);
+  border-radius: 21px;
   pointer-events: none;
+}
+
+/* cute corner decorations */
+.vn-deco {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.vn-deco-flower {
+  top: -15px;
+  left: 16px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 -13px 0 rgba(var(--vn-accent), 1),
+    0 13px 0 rgba(var(--vn-accent), 1),
+    -13px 0 0 rgba(var(--vn-accent), 1),
+    13px 0 0 rgba(var(--vn-accent), 1);
+}
+
+.vn-deco-star {
+  top: -17px;
+  right: 22px;
+  width: 26px;
+  height: 26px;
+  background: rgba(var(--vn-accent), 1);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.25));
 }
 
 .speaker-row {
@@ -991,60 +1168,46 @@ function updateMusicVolume() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 150px;
-  padding: 9px 28px 10px;
+  min-width: 132px;
+  padding: 8px 26px 9px;
   border-radius: 999px;
-  border: 2px solid rgba(225, 185, 86, 0.92);
-  background:
-    linear-gradient(180deg, rgba(255, 231, 156, 0.18), transparent 50%),
-    linear-gradient(180deg, rgba(61, 47, 24, 0.98), rgba(25, 20, 14, 0.98));
-  color: #f7e2a8;
+  border: 3px solid #fff;
+  background: linear-gradient(180deg, rgba(var(--vn-accent), 1), rgba(var(--vn-accent-strong), 1));
+  color: #fff;
   font-size: 15px;
   font-weight: 900;
-  text-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.9),
-    0 0 10px rgba(255, 214, 118, 0.16);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.42),
-    inset 0 0 0 1px rgba(255, 230, 151, 0.18);
+    0 7px 16px rgba(var(--vn-accent-strong), 0.42),
+    0 0 0 2px rgba(var(--vn-accent), 0.32);
 }
 
 .speaker-name.narration {
-  background:
-    linear-gradient(180deg, rgba(255, 231, 156, 0.16), transparent 48%),
-    linear-gradient(180deg, rgba(67, 52, 26, 0.98), rgba(26, 21, 14, 0.98));
-  color: #f7e2a8;
+  background: linear-gradient(180deg, rgba(var(--vn-accent), 0.92), rgba(var(--vn-accent-strong), 0.96));
+  color: #fff;
   box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.42),
-    inset 0 0 0 1px rgba(255, 230, 151, 0.18);
+    0 7px 16px rgba(var(--vn-accent-strong), 0.38),
+    0 0 0 2px rgba(var(--vn-accent), 0.3);
 }
 
 .dialogue-text {
-  margin: 20px 0 0;
+  margin: 16px 0 0;
   min-height: 42px;
-  color: #f7e6bb;
-  font-size: clamp(18px, 2vw, 24px);
-  line-height: 1.75;
+  color: rgb(var(--vn-ink));
+  font-size: clamp(18px, 2vw, 23px);
+  line-height: 1.7;
   font-weight: 800;
-  letter-spacing: 0;
-  -webkit-text-stroke: 0;
-  paint-order: stroke fill;
-  text-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.72),
-    0 0 12px rgba(255, 224, 142, 0.12);
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
 .advance-hint {
   position: absolute;
-  right: 24px;
-  bottom: 22px;
+  right: 22px;
+  bottom: 16px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: rgba(247, 230, 187, 0.82);
-  font-size: 13px;
-  font-weight: 700;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.56);
 }
 
 .dialogue-action {
@@ -1083,22 +1246,22 @@ function updateMusicVolume() {
   position: relative;
   overflow: hidden;
   min-height: 56px;
-  border: 2px solid rgba(226, 185, 88, 0.86);
+  border: 2px solid rgba(var(--vn-accent), 0.86);
   border-radius: 8px;
   background:
-    linear-gradient(180deg, rgba(255, 229, 151, 0.18), rgba(255, 229, 151, 0.03) 42%, transparent 58%),
-    linear-gradient(135deg, rgba(67, 48, 21, 0.98), rgba(18, 22, 38, 0.98) 48%, rgba(5, 9, 18, 0.98));
-  color: #ffe8ad;
+    linear-gradient(180deg, rgba(var(--vn-accent), 0.18), rgba(var(--vn-accent), 0.03) 42%, transparent 58%),
+    linear-gradient(135deg, rgba(var(--vn-box-1), 0.98), rgba(18, 22, 38, 0.98) 48%, rgba(5, 9, 18, 0.98));
+  color: rgb(var(--vn-name));
   font-size: 18px;
   font-weight: 900;
   text-shadow:
     0 2px 0 rgba(0, 0, 0, 0.92),
-    0 0 12px rgba(255, 213, 121, 0.18);
+    0 0 12px rgba(var(--vn-accent), 0.18);
   cursor: pointer;
   box-shadow:
     0 16px 34px rgba(0, 0, 0, 0.58),
-    0 0 0 1px rgba(255, 232, 173, 0.18),
-    inset 0 1px 0 rgba(255, 237, 176, 0.28),
+    0 0 0 1px rgba(var(--vn-accent), 0.18),
+    inset 0 1px 0 rgba(var(--vn-accent), 0.28),
     inset 0 -14px 24px rgba(0, 0, 0, 0.32);
   backdrop-filter: blur(10px);
   transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
@@ -1108,7 +1271,7 @@ function updateMusicVolume() {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 0%, rgba(255, 234, 176, 0.22) 42%, transparent 62%);
+  background: linear-gradient(105deg, transparent 0%, rgba(var(--vn-accent), 0.22) 42%, transparent 62%);
   transform: translateX(-120%);
   animation: buttonSweep 2.8s ease-in-out infinite;
   pointer-events: none;
@@ -1117,15 +1280,15 @@ function updateMusicVolume() {
 .choice-btn:hover,
 .choice-btn.auto {
   transform: translateY(-2px);
-  border-color: rgba(255, 218, 124, 0.98);
+  border-color: rgba(var(--vn-accent), 0.98);
   background:
-    linear-gradient(180deg, rgba(255, 238, 181, 0.26), rgba(255, 238, 181, 0.06) 42%, transparent 58%),
-    linear-gradient(135deg, rgba(102, 72, 28, 0.98), rgba(35, 39, 62, 0.98) 50%, rgba(8, 15, 30, 0.98));
+    linear-gradient(180deg, rgba(var(--vn-accent), 0.26), rgba(var(--vn-accent), 0.06) 42%, transparent 58%),
+    linear-gradient(135deg, rgba(var(--vn-accent-strong), 0.5), rgba(35, 39, 62, 0.98) 50%, rgba(8, 15, 30, 0.98));
   box-shadow:
     0 18px 42px rgba(0, 0, 0, 0.62),
-    0 0 28px rgba(255, 202, 91, 0.34),
-    0 0 0 1px rgba(255, 240, 194, 0.26),
-    inset 0 1px 0 rgba(255, 243, 198, 0.36),
+    0 0 28px rgba(var(--vn-accent), 0.34),
+    0 0 0 1px rgba(var(--vn-accent), 0.26),
+    inset 0 1px 0 rgba(var(--vn-accent), 0.36),
     inset 0 -16px 28px rgba(0, 0, 0, 0.3);
 }
 
@@ -1204,25 +1367,39 @@ function updateMusicVolume() {
   }
 }
 
-@keyframes titleSweep {
-  0% { left: -45%; opacity: 0; }
-  18% { opacity: 1; }
-  45% { left: 112%; opacity: 0.7; }
-  100% { left: 112%; opacity: 0; }
-}
-
-@keyframes titleGlow {
+@keyframes titleWarmBreath {
   0% {
-    filter:
-      drop-shadow(0 0 10px rgba(255, 255, 255, 0.34))
-      drop-shadow(0 0 28px rgba(255, 183, 197, 0.38))
-      drop-shadow(0 12px 32px rgba(0, 0, 0, 0.42));
+    background-position: 50% 0%;
+    text-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.3),
+      0 3px 0 rgba(var(--vn-title-shadow), 0.14),
+      0 8px 14px rgba(var(--vn-title-shadow), 0.22),
+      0 0 14px rgba(var(--vn-title-glow), 0.14);
+  }
+  50% {
+    background-position: 50% 100%;
+    text-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.42),
+      0 3px 0 rgba(var(--vn-title-shadow), 0.18),
+      0 10px 16px rgba(var(--vn-title-shadow), 0.25),
+      0 0 22px rgba(var(--vn-title-glow), 0.24);
   }
   100% {
-    filter:
-      drop-shadow(0 0 18px rgba(255, 255, 255, 0.52))
-      drop-shadow(0 0 46px rgba(255, 183, 197, 0.58))
-      drop-shadow(0 12px 32px rgba(0, 0, 0, 0.42));
+    background-position: 50% 0%;
+    text-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.3),
+      0 3px 0 rgba(var(--vn-title-shadow), 0.14),
+      0 8px 14px rgba(var(--vn-title-shadow), 0.22),
+      0 0 14px rgba(var(--vn-title-glow), 0.14);
+  }
+}
+
+@keyframes titleAnimeFloat {
+  0%, 100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
   }
 }
 
@@ -1306,11 +1483,12 @@ function updateMusicVolume() {
   }
 
   .dialogue-box {
-    left: 16px;
-    right: 16px;
-    bottom: 0;
-    min-height: 188px;
-    padding: 18px 18px 66px;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    min-height: 180px;
+    padding: 24px 20px 60px;
+    border-radius: 24px;
   }
 
   .dialogue-text {

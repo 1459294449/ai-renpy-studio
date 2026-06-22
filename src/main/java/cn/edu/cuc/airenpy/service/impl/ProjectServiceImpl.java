@@ -29,6 +29,17 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    public Project findByIdForUser(Long id, Long userId, String role) {
+        Project project = projectRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("项目不存在"));
+        // 管理员可以访问所有项目，普通用户只能访问自己的
+        if (!"ADMIN".equals(role) && !project.getOwnerId().equals(userId)) {
+            throw new RuntimeException("无权访问该项目");
+        }
+        return project;
+    }
+
+    @Override
     public Project createForUser(Long userId, Project project) {
         project.setOwnerId(userId);
         return projectRepository.save(project);

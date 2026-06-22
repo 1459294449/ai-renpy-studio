@@ -7,6 +7,7 @@ import cn.edu.cuc.airenpy.repository.AssetRepository;
 import cn.edu.cuc.airenpy.repository.CharacterRepository;
 import cn.edu.cuc.airenpy.repository.NodeRepository;
 import cn.edu.cuc.airenpy.service.VoiceSynthesisService;
+import cn.edu.cuc.airenpy.support.UploadStorage;
 import com.alibaba.dashscope.audio.ttsv2.SpeechSynthesisAudioFormat;
 import com.alibaba.dashscope.audio.ttsv2.SpeechSynthesisParam;
 import com.alibaba.dashscope.audio.ttsv2.SpeechSynthesizer;
@@ -22,8 +23,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
@@ -39,8 +38,8 @@ public class VoiceSynthesisServiceImpl implements VoiceSynthesisService {
     @Value("${dashscope.api-key:${DASHSCOPE_API_KEY:}}")
     private String dashScopeApiKey;
 
-    @Value("${app.upload-dir:./data/uploads}")
-    private String uploadDir;
+    @Autowired
+    private UploadStorage uploadStorage;
 
     @Autowired
     private CharacterRepository characterRepository;
@@ -130,19 +129,15 @@ public class VoiceSynthesisServiceImpl implements VoiceSynthesisService {
             ByteBuffer audioBuffer = new SpeechSynthesizer(param, null).call(text);
             byte[] audio = toByteArray(audioBuffer);
 
-            Path relative = Path.of("generated", "voices", projectId.toString());
-            Path dir = Path.of(uploadDir).resolve(relative);
-            Files.createDirectories(dir);
             String fileName = assetKey + "_" + DateTimeFormatter.ofPattern("yyyyMMddHHmmss").format(LocalDateTime.now()) + ".mp3";
-            Path file = dir.resolve(fileName);
-            Files.write(file, audio);
+            String fileUrl = uploadStorage.storeBytes(audio, fileName, "generated", "voices", projectId.toString());
 
             Asset asset = new Asset();
             asset.setProjectId(projectId);
             asset.setAssetKey(assetKey);
             asset.setAssetName(assetName);
             asset.setAssetType("audio");
-            asset.setFilePath("/uploads/" + relative.toString().replace("\\", "/") + "/" + fileName);
+            asset.setFilePath(fileUrl);
             asset.setPrompt(prompt);
             return assetRepository.save(asset);
         } catch (Exception e) {

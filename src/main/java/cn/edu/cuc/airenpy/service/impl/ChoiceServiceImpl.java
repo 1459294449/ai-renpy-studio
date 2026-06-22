@@ -25,9 +25,33 @@ public class ChoiceServiceImpl implements ChoiceService {
     }
 
     @Override
+    public Choice findById(Long id) {
+        return choiceRepository.findById(id).orElse(null);
+    }
+
+    @Override
     public Choice create(Long projectId, Choice choice) {
         choice.setProjectId(projectId);
         return choiceRepository.save(choice);
+    }
+
+    @Override
+    public Choice update(Long id, Choice choice) {
+        Choice existing = choiceRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("选项不存在"));
+        if (choice.getChoiceText() != null) {
+            existing.setChoiceText(choice.getChoiceText());
+        }
+        if (choice.getTargetNodeId() != null) {
+            existing.setTargetNodeId(choice.getTargetNodeId());
+        }
+        if (choice.getSourceNodeId() != null) {
+            existing.setSourceNodeId(choice.getSourceNodeId());
+        }
+        if (choice.getSortOrder() != null) {
+            existing.setSortOrder(choice.getSortOrder());
+        }
+        return choiceRepository.save(existing);
     }
 
     @Override

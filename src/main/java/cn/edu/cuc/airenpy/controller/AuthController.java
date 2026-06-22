@@ -38,12 +38,13 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser(@RequestHeader(value = "Authorization", required = false) String authHeader) {
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+    public ResponseEntity<?> getCurrentUser(jakarta.servlet.http.HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("error", "未登录"));
         }
         try {
-            return ResponseEntity.ok(authService.getCurrentUser(authHeader.substring(7)));
+            return ResponseEntity.ok(authService.getCurrentUserById(userId));
         } catch (RuntimeException e) {
             return ResponseEntity.status(401).body(Map.of("error", e.getMessage()));
         }

@@ -72,7 +72,34 @@
 
 ---
 
+## 抠图微服务依赖 (Python/FastAPI)
+
+独立的抠图微服务 (`services/matting/`)，由 Java 后端自动拉起。依赖**作为项目依赖一次性安装在 conda `base` 环境**，运行脚本不再重复安装。
+
+> conda `base` 为 Python 3.13，故不锁版本，直接安装各依赖的默认(最新兼容)版本，由 pip 自动解析。
+
+| 依赖 | 版本 | 用途 |
+|------|------|------|
+| Python | 3.13 (conda base) | 运行环境 |
+| fastapi | 默认 | Web API 框架 |
+| uvicorn[standard] | 默认 | ASGI 服务器 |
+| rembg | 默认 (2.0.62+) | 抠图/前景分割 (isnet-anime 模型) |
+| onnxruntime | 默认 | 模型推理引擎 |
+| pillow | 默认 | 图像处理 |
+
+> numpy 由 rembg/onnxruntime 自动按需安装，无需手动指定。
+
+一次性安装 (在 conda base 环境):
+
+```powershell
+conda activate base
+pip install fastapi "uvicorn[standard]" rembg onnxruntime pillow
+```
+
+---
+
 ## 文件位置
 
 - **后端依赖配置**: `pom.xml`
 - **前端依赖配置**: `frontend/package.json`
+- **抠图微服务代码**: `services/matting/app.py` (由后端自动启动)

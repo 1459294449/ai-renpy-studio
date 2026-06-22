@@ -1,1 +1,0 @@
-import{a as c}from"./index-Bh6bgCcK.js";const t={getChoices:e=>c.get(`/choices/node/${e}`),createChoice:e=>c.post("/choices",e),updateChoice:(e,o)=>c.put(`/choices/${e}`,o),deleteChoice:e=>c.delete(`/choices/${e}`)};export{t as c};

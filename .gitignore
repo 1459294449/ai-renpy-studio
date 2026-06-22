@@ -32,8 +32,44 @@ build/
 ### VS Code ###
 .vscode/
 
-### H2 数据库文件 ###
-data/
+### Node / 前端依赖 ###
+node_modules/
+**/node_modules/
+
+### Python 缓存 ###
+__pycache__/
+**/__pycache__/
+*.pyc
+
+### 备份文件 / 压缩包 ###
+*.tar.gz
+**/_backup_before_alpha_fix/
+
+### 本地数据目录：默认忽略数据库 / 构建产物 ###
+/data/*
+# 例外：保留前端演示页面用到的上传资源（管理员演示项目 1/2）
+!/data/uploads/
+/data/uploads/*
+# generated 下保留被引用的子目录（排除未使用的中间产物 expression-sheets）
+!/data/uploads/generated/
+/data/uploads/generated/*
+!/data/uploads/generated/voices/
+!/data/uploads/generated/music/
+!/data/uploads/generated/images/
+!/data/uploads/generated/expressions/
+!/data/uploads/generated/sprites/
+# images 根目录仅保留被数据库引用的原图及其 .nobg 透明版
+!/data/uploads/images/
+/data/uploads/images/*
+!/data/uploads/images/9648b07d-e5c3-48da-91f7-1fd89942c07a*
+!/data/uploads/images/de08b132-c05d-4a0e-a7a7-90c8f5beb016*
+!/data/uploads/images/fef2178b-8cbc-4559-a744-450497bcdbca*
+!/data/uploads/images/671ff3ed-0415-459d-a406-f0ed8e85209e*
+!/data/uploads/images/7f5d2e7d-e519-4343-9cbd-955c68b046c6*
+!/data/uploads/images/87a8551c-2a1b-4116-8d1d-638cc5e6c9eb*
+!/data/uploads/images/d54074d1-e9b4-4bb3-8bf5-ca4f6673fd75*
+!/data/uploads/images/7387d200-366e-4133-8466-62311468d36a*
+!/data/uploads/images/57a82802-b524-4181-916a-334a95ee06d2*
 
 ### Local config (含敏感 API key) ###
 .env
